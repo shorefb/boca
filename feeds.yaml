@@ -1,0 +1,16 @@
+city_calendars:
+  - https://www.myboca.us/RSSFeed.aspx?CID=City-Council-Public-Meetings-51&ModID=58
+  - https://www.myboca.us/RSSFeed.aspx?CID=Mizner-Park-Amphitheater-27&ModID=58
+  - https://www.myboca.us/RSSFeed.aspx?CID=Libraries-43&ModID=58
+  - https://www.myboca.us/RSSFeed.aspx?CID=Gumbo-Limbo-Nature-Center-56&ModID=58
+news_public_safety:
+  - https://www.myboca.us/RSSFeed.aspx?ModID=63&CID=Police-News-Releases-74
+regional_news:
+  - https://www.wptv.com/about-us/rss
+  - https://www.local10.com/rss/
+food_openings:
+  - https://whatnowmia.com/feed/ # includes Boca items
+  - https://www.bocamag.com/feed/
+  - https://bocaratonobserver.com/api/rss/content.rss
+other:
+  - https://www.downtownboca.org/feed/
