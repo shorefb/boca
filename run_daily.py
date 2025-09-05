@@ -29,7 +29,11 @@ food   = shortlist(items, KEYWORDS_FOOD,   after_days=30)[:6]
 # 3) weather/tides (graceful fallbacks already in module)
 ua = os.getenv("NWS_USER_AGENT", "boca-newsletter/1 (example@example.com)")
 wx = nws_forecast(ua)
-tides = noaa_tides()
+
+tides = []
+if os.getenv("TIDES_ENABLED", "1").lower() in ("1","true","yes"):
+    tides = noaa_tides()
+
 
 # 4) render
 ctx = {

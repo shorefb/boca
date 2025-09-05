@@ -1,44 +1,41 @@
-# publish_site.py
-import os, pathlib, datetime as dt, hashlib, re
+import os, pathlib, datetime as dt, hashlib, re, sys
 from dotenv import load_dotenv
-
-# load env
 load_dotenv(dotenv_path=os.path.join(os.getcwd(), ".env"))
 
-SITE = pathlib.Path("site")
-ITEMS = SITE / "items"
+SITE = pathlib.Path("site"); ITEMS = SITE / "items"
 ITEMS.mkdir(parents=True, exist_ok=True)
 
 def sanitize_html(s: str) -> str:
-    # Beehiiv allows HTML via HTML Snippet, but RSS needs CDATA-safe content.
-    # Strip problematic control chars; wrap in CDATA below.
-    return re.sub(r"[\x00-\x08\x0B\x0C\x0E-\x1F]", "", s)
+    return re.sub(r"[\x00-\x08\x0B\x0C\x0E-\x1F]", "", s or "")
 
-def write_item_and_update_feed(html: str):
+def load_daily_html() -> str:
+    p = pathlib.Path("out/daily.html")
+    if not p.exists():
+        print("ERROR: out/daily.html not found. Run: python run_daily.py", file=sys.stderr)
+        sys.exit(1)
+    return p.read_text(encoding="utf-8")
+
+def write_item_and_feed(html: str):
     today = dt.date.today().strftime("%Y-%m-%d")
     title = f"Boca AM — {dt.date.today():%A, %B %d}"
     guid  = hashlib.md5((title + today).encode()).hexdigest()
 
-    # 1) write the html file for archival
+    # 1) archive item html
     item_path = ITEMS / f"{today}.html"
     item_path.write_text(html, encoding="utf-8")
 
-    # 2) build or update feed.xml (simple 1-file RSS)
+    # 2) build/update RSS feed.xml
     feed_path = SITE / "feed.xml"
-    link_base = os.getenv("SITE_BASE", "https://YOUR_GH_USERNAME.github.io/boca")  # set later
+    link_base = os.getenv("SITE_BASE", "https://YOUR_GH_USERNAME.github.io/boca")
     item_url = f"{link_base}/items/{today}.html"
 
-    # Load existing items (very lightweight)
-    existing = []
+    existing_items_xml = ""
     if feed_path.exists():
-        existing = feed_path.read_text(encoding="utf-8").split("<!--ITEMS-->")
-        # existing[1] contains serialized items if previously written
-    items_xml = ""
-    if len(existing) == 3:
-        items_xml = existing[1]
+        parts = feed_path.read_text(encoding="utf-8").split("<!--ITEMS-->")
+        if len(parts) == 3:
+            existing_items_xml = parts[1]
 
-    # prepend today
-    item_block = f"""
+    entry = f"""
 <item>
   <title>{title}</title>
   <link>{item_url}</link>
@@ -48,12 +45,9 @@ def write_item_and_update_feed(html: str):
   <content:encoded><![CDATA[{sanitize_html(html)}]]></content:encoded>
 </item>""".strip()
 
-    items_xml = item_block + "\n" + items_xml
-
-    # write full feed
-    feed_xml = f"""<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0"
-     xmlns:content="http://purl.org/rss/1.0/modules/content/">
+    items_xml = entry + "\n" + existing_items_xml
+    feed = f"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
   <channel>
     <title>Boca AM (Automated)</title>
     <link>{link_base}/</link>
@@ -61,12 +55,10 @@ def write_item_and_update_feed(html: str):
     <lastBuildDate>{dt.datetime.utcnow():%a, %d %b %Y %H:%M:%S} GMT</lastBuildDate>
     <!--ITEMS-->{items_xml}<!--ITEMS-->
   </channel>
-</rss>
-"""
-    feed_path.write_text(feed_xml, encoding="utf-8")
+</rss>"""
+    feed_path.write_text(feed, encoding="utf-8")
     print("Wrote:", feed_path, "and", item_path)
 
 if __name__ == "__main__":
-    # render today’s HTML by reusing your pipeline
-    from run_daily import html  # imports the html we already built in run_daily.py
-    write_item_and_update_feed(html)
+    html = load_daily_html()
+    write_item_and_feed(html)
